@@ -2,9 +2,10 @@ package ru.yandex.practicum.gym;
 
 import java.util.*;
 
+
 public class Timetable {
 
-    private HashMap<DayOfWeek, TreeMap<TimeOfDay, TrainingSession>> timetable = new HashMap<>();
+    private Map<DayOfWeek, TreeMap<TimeOfDay, List<TrainingSession>>> timetable = new HashMap<>();
     public HashSet<Coach> coaches = new HashSet<>(); // при создании нового тренера его нужно будет добавлять в множество
 
     Comparator<TimeOfDay> comparator = new Comparator<TimeOfDay>() {
@@ -26,24 +27,35 @@ public class Timetable {
         }
     };
 
+
     public void addNewTrainingSession(TrainingSession trainingSession) {
         DayOfWeek day = trainingSession.getDayOfWeek();
         TimeOfDay time = trainingSession.getTimeOfDay();
-        TreeMap<TimeOfDay, TrainingSession> value = timetable.get(day);
+        TreeMap<TimeOfDay, List<TrainingSession>> value = timetable.get(day);
         if (value == null) {
             value = new TreeMap<>(comparator);
             timetable.put(day, value);
         }
-        value.put(time, trainingSession); //сохраняем занятие в расписании
+
+        List<TrainingSession> sessions = value.get(time);
+        if (sessions == null) {
+            sessions = new ArrayList<>();
+            value.put(time, sessions);
+        }
+
+        sessions.add(trainingSession); //сохраняем занятие в расписании
     }
 
-    public TreeMap<TimeOfDay, TrainingSession> getTrainingSessionsForDay(DayOfWeek dayOfWeek) {
-        return timetable.get(dayOfWeek);
+    public TreeMap<TimeOfDay, List<TrainingSession>> getTrainingSessionsForDay(DayOfWeek dayOfWeek) {
+        return timetable.getOrDefault(dayOfWeek, new TreeMap<>());
     }
 
-    public TrainingSession getTrainingSessionsForDayAndTime(DayOfWeek dayOfWeek, TimeOfDay timeOfDay) {
-        TreeMap<TimeOfDay, TrainingSession> sessions = timetable.get(dayOfWeek);
-        return sessions.get(timeOfDay);
+    public List<TrainingSession> getTrainingSessionsForDayAndTime(DayOfWeek dayOfWeek, TimeOfDay timeOfDay) {
+        TreeMap<TimeOfDay, List<TrainingSession>> sessions = timetable.get(dayOfWeek);
+        if (sessions != null) {
+            return sessions.get(timeOfDay);
+        }
+        return List.of();
         //как реализовать, тоже непонятно, но сложность должна быть О(1)
     }
 
@@ -51,12 +63,14 @@ public class Timetable {
         TreeMap<Coach, Integer> coachesCount = new TreeMap<>(comparatorForCoaches);
         for (Coach coach : coaches) {
             int count = 0;
-            for (Map.Entry<DayOfWeek, TreeMap<TimeOfDay, TrainingSession>> sessionsByDay : timetable.entrySet()) {
-                TreeMap<TimeOfDay, TrainingSession> session = sessionsByDay.getValue();
-                for (Map.Entry<TimeOfDay, TrainingSession> sessionEntry : session.entrySet()) {
-                    TrainingSession trainingSession = sessionEntry.getValue();
-                    if (coach.equals(trainingSession.getCoach())) {
-                        count++;
+            for (Map.Entry<DayOfWeek, TreeMap<TimeOfDay, List<TrainingSession>>> sessionsByDay : timetable.entrySet()) {
+                TreeMap<TimeOfDay, List<TrainingSession>> session = sessionsByDay.getValue();
+                for (Map.Entry<TimeOfDay, List<TrainingSession>> sessionEntry : session.entrySet()) {
+                    List<TrainingSession> trainingSessions = sessionEntry.getValue();
+                    for (TrainingSession trainingSession : trainingSessions) {
+                        if (coach.equals(trainingSession.getCoach())) {
+                            count++;
+                        }
                     }
                 }
             }
@@ -67,12 +81,14 @@ public class Timetable {
 
     public int getCoachCount(Coach coach) {
         int count = 0;
-        for (Map.Entry<DayOfWeek, TreeMap<TimeOfDay, TrainingSession>> sessionsByDay : timetable.entrySet()) {
-            TreeMap<TimeOfDay, TrainingSession> session = sessionsByDay.getValue();
-            for (Map.Entry<TimeOfDay, TrainingSession> sessionEntry : session.entrySet()) {
-                TrainingSession trainingSession = sessionEntry.getValue();
-                if (coach.equals(trainingSession.getCoach())) {
-                    count++;
+        for (Map.Entry<DayOfWeek, TreeMap<TimeOfDay, List<TrainingSession>>> sessionsByDay : timetable.entrySet()) {
+            TreeMap<TimeOfDay, List<TrainingSession>> session = sessionsByDay.getValue();
+            for (Map.Entry<TimeOfDay, List<TrainingSession>> sessionEntry : session.entrySet()) {
+                List<TrainingSession> trainingSessions = sessionEntry.getValue();
+                for (TrainingSession trainingSession : trainingSessions) {
+                    if (coach.equals(trainingSession.getCoach())) {
+                        count++;
+                    }
                 }
             }
         }
