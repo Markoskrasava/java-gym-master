@@ -2,6 +2,7 @@ package ru.yandex.practicum.gym;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.TreeMap;
 import static org.junit.jupiter.api.Assertions.*;
@@ -74,8 +75,8 @@ public class TimetableTest {
 
         timetable.addNewTrainingSession(singleTrainingSession);
 
-        assertNotNull(timetable.getTrainingSessionsForDayAndTime(DayOfWeek.MONDAY, new TimeOfDay(13, 0))); //Проверить, что за понедельник в 13:00 вернулось одно занятие
-        assertNull(timetable.getTrainingSessionsForDayAndTime(DayOfWeek.MONDAY, new TimeOfDay(14, 0)));//Проверить, что за понедельник в 14:00 не вернулось занятий
+        assertEquals(1, timetable.getTrainingSessionsForDayAndTime(DayOfWeek.MONDAY, new TimeOfDay(13, 0)).size()); //Проверить, что за понедельник в 13:00 вернулось одно занятие
+        assertEquals(0, timetable.getTrainingSessionsForDayAndTime(DayOfWeek.MONDAY, new TimeOfDay(14, 0)).size());//Проверить, что за понедельник в 14:00 не вернулось занятий
 
     }
 
@@ -90,7 +91,7 @@ public class TimetableTest {
 
         timetable.coaches.add(coach);
         timetable.addNewTrainingSession(singleTrainingSession);
-        TreeMap<Coach, Integer> result = timetable.getCountByCoaches();
+        HashMap<Coach, Integer> result = timetable.getCountByCoaches();
         assertEquals(1, result.get(coach));
         System.out.println(result);
 
@@ -120,7 +121,7 @@ public class TimetableTest {
         timetable.addNewTrainingSession(singleTrainingSession);  // но компаратор отсортировал по времени
         timetable.addNewTrainingSession(thursdayAdultTrainingSession);
 
-        TreeMap<Coach, Integer> result = timetable.getCountByCoaches();
+        HashMap<Coach, Integer> result = timetable.getCountByCoaches();
         assertEquals(2, result.get(coach));
         assertEquals(1, result.get(coach1));
         // System.out.println(result);
@@ -169,12 +170,13 @@ public class TimetableTest {
         timetable.addNewTrainingSession(fridayAdultTrainingSession);
         timetable.addNewTrainingSession(adultSession);
 
-        TreeMap<Coach, Integer> result = timetable.getCountByCoaches();
+        HashMap<Coach, Integer> result = timetable.getCountByCoaches();
         assertEquals(3, result.get(coach));
         assertEquals(2, result.get(coach1));
         assertEquals(1, result.get(coach2));
 
-        System.out.println(result);
+
+        System.out.println(timetable.getListOfCoachesCountSorted());
     }
 
     @Test
@@ -201,6 +203,42 @@ public class TimetableTest {
         TreeMap<TimeOfDay, List<TrainingSession>> monday = timetable.getTrainingSessionsForDay(DayOfWeek.MONDAY);
         assertEquals(1, monday.size());
         assertEquals(2, monday.get(new TimeOfDay(13, 0)).size());
+    }
+
+    @Test
+    void testForCoachesWithEqualSessions() {
+        Timetable timetable = new Timetable();
+
+        Group group = new Group("Акробатика для детей", Age.CHILD, 60);
+        Coach coach = new Coach("Васильев", "Николай", "Сергеевич");
+        TrainingSession singleTrainingSession = new TrainingSession(group, coach,
+                DayOfWeek.MONDAY, new TimeOfDay(13, 0));
+
+        Group group1 = new Group("Бокс для детей", Age.CHILD, 60);
+        TrainingSession singleTrainingSession1 = new TrainingSession(group1, coach,
+                DayOfWeek.WEDNESDAY, new TimeOfDay(14, 0));
+
+        Group groupAdult = new Group("Акробатика для взрослых", Age.ADULT, 90);
+        Coach coach1 = new Coach("Николаев", "Сергей", "Сергеевич");
+        TrainingSession thursdayAdultTrainingSession = new TrainingSession(groupAdult, coach1,
+                DayOfWeek.THURSDAY, new TimeOfDay(20, 0));
+
+        Group groupAdult1 = new Group("Акробатика для взрослых", Age.ADULT, 120);
+        TrainingSession fridayAdultTrainingSession = new TrainingSession(groupAdult1, coach1,
+                DayOfWeek.FRIDAY, new TimeOfDay(19, 0));
+
+        timetable.coaches.add(coach);
+        timetable.coaches.add(coach1);
+
+        timetable.addNewTrainingSession(singleTrainingSession);
+        timetable.addNewTrainingSession(singleTrainingSession1);
+        timetable.addNewTrainingSession(thursdayAdultTrainingSession);
+        timetable.addNewTrainingSession(fridayAdultTrainingSession);
+        HashMap<Coach, Integer> result = timetable.getCountByCoaches();
+
+        assertEquals(2, result.get(coach));
+        assertEquals(2, result.get(coach1));
+        System.out.println(result);
     }
 
 }

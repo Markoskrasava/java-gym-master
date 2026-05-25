@@ -42,6 +42,10 @@ public class Coach {
         return middleName;
     }
 
+    public String getFullName() {
+        return surname + " " + name + " " + middleName;
+    }
+
     @Override
     public String toString() {
         return "Coach{" +
